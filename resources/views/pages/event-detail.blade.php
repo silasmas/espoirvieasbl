@@ -183,6 +183,7 @@
                                     <span class="error-message" id="error-event-message"></span>
                                 </div>
                             </div>
+                            @include('parties.contact-form-guards')
                             <div class="col-12">
                                 <button type="submit" id="event-contact-submit-btn" class="ul-btn">
                                     <i class="flaticon-fast-forward-double-right-arrows-symbol"></i>

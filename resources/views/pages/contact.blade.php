@@ -97,6 +97,7 @@
                         <span class="error-message" id="error-message"></span>
                     </div>
                 </div>
+                @include('parties.contact-form-guards')
                 <div class="col-12 text-center">
                     <button type="submit" id="contact-submit-btn" class="ul-btn">
                         <i class="flaticon-fast-forward-double-right-arrows-symbol"></i>

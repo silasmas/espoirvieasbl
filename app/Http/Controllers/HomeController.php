@@ -13,7 +13,11 @@ use App\Models\User;
 use App\Mail\DonorWelcomeMail;
 use App\Models\Testimonial;
 use App\Mail\NewsletterSubscriptionEmail;
-use App\Mail\ContactMessageReceivedEmail;
+use App\Rules\StrictEmailAddress;
+use App\Rules\TurnstileResponse;
+use App\Services\ContactFormGuard;
+use App\Services\ContactMessageMailer;
+use App\Services\EmailAddressValidator;
 use App\Services\MailService;
 use App\Services\FlexPayService;
 use Illuminate\Http\Request;
@@ -870,54 +874,81 @@ class HomeController extends Controller
      */
     public function storeContactMessage(Request $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
+        $guard = app(ContactFormGuard::class)->inspect($request);
+        if (! $guard['allowed'] && $guard['silent']) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Votre message a été envoyé avec succès ! Nous vous répondrons dans les plus brefs délais.',
+            ]);
+        }
+
+        $emailRules = ['required', 'string', 'max:255', new StrictEmailAddress()];
+        $rules = [
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
+            'email' => $emailRules,
             'subject' => 'required|string|max:255',
             'message' => 'required|string|max:5000',
-        ], [
+            'form_started_at' => 'nullable|integer',
+        ];
+
+        if (config('contact.turnstile_secret_key')) {
+            $rules['cf-turnstile-response'] = ['required', 'string', new TurnstileResponse()];
+        }
+
+        $validator = Validator::make($request->all(), $rules, [
             'name.required' => 'Le nom est requis.',
             'email.required' => 'L\'adresse email est requise.',
-            'email.email' => 'Veuillez fournir une adresse email valide.',
             'subject.required' => 'Le sujet est requis.',
             'message.required' => 'Le message est requis.',
             'message.max' => 'Le message ne peut pas dépasser 5000 caractères.',
+            'cf-turnstile-response.required' => 'Veuillez confirmer que vous n\'êtes pas un robot.',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Veuillez corriger les erreurs dans le formulaire.',
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
+        if (! $guard['allowed']) {
+            Log::warning('Soumission contact bloquée', [
+                'reason' => $guard['reason'],
+                'ip' => $request->ip(),
+                'email' => $request->input('email'),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Impossible d\'envoyer ce message. Veuillez patienter quelques secondes et réessayer.',
+            ], 422);
+        }
+
+        $normalizedEmail = app(EmailAddressValidator::class)->normalize($request->input('email'));
+
         try {
             $contactMessage = ContactMessage::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'subject' => $request->subject,
-                'message' => $request->message,
+                'name' => trim($request->input('name')),
+                'email' => $normalizedEmail,
+                'subject' => trim($request->input('subject')),
+                'message' => trim($request->input('message')),
                 'ip_address' => $request->ip(),
                 'status' => 'new',
             ]);
 
-            // Envoyer un email de confirmation au visiteur
-            try {
-                Mail::to($request->email)->send(new ContactMessageReceivedEmail($contactMessage));
-            } catch (\Exception $mailException) {
-                // Logger l'erreur mais ne pas bloquer la réponse
-                Log::error('Erreur lors de l\'envoi de l\'email de confirmation : ' . $mailException->getMessage());
-            }
+            app(ContactMessageMailer::class)->send($contactMessage);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Votre message a été envoyé avec succès ! Nous vous répondrons dans les plus brefs délais.'
+                'message' => 'Votre message a été envoyé avec succès ! Nous vous répondrons dans les plus brefs délais.',
             ]);
         } catch (\Exception $e) {
+            Log::error('Erreur enregistrement message contact : '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => 'Une erreur est survenue lors de l\'envoi de votre message. Veuillez réessayer plus tard.'
+                'message' => 'Une erreur est survenue lors de l\'envoi de votre message. Veuillez réessayer plus tard.',
             ], 500);
         }
     }
@@ -928,11 +959,10 @@ class HomeController extends Controller
     public function subscribeNewsletter(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'email' => 'required|email|max:255',
+            'email' => ['required', 'string', 'max:255', new StrictEmailAddress()],
             'agreement' => 'required|in:1,true,on,yes',
         ], [
             'email.required' => 'L\'adresse email est requise.',
-            'email.email' => 'Veuillez fournir une adresse email valide.',
             'agreement.required' => 'Vous devez accepter la politique de confidentialité.',
             'agreement.in' => 'Vous devez accepter la politique de confidentialité.',
         ]);
@@ -946,7 +976,7 @@ class HomeController extends Controller
         }
 
         try {
-            $email = strtolower(trim($request->email));
+            $email = app(EmailAddressValidator::class)->normalize($request->email);
 
             // Vérifier si l'email existe déjà
             $existing = NewsletterSubscription::where('email', $email)->first();
@@ -962,16 +992,18 @@ class HomeController extends Controller
                         'source' => 'website',
                     ]);
 
-                    // Envoyer un email de bienvenue
-                    try {
-                        Mail::to($email)->send(new NewsletterSubscriptionEmail($existing));
-                    } catch (\Exception $mailException) {
-                        Log::error('Erreur lors de l\'envoi de l\'email de newsletter : ' . $mailException->getMessage());
+                    if (config('newsletter.send_welcome_email', false)
+                        && app(EmailAddressValidator::class)->isSafeForOutbound($email)) {
+                        try {
+                            Mail::to($email)->send(new NewsletterSubscriptionEmail($existing));
+                        } catch (\Exception $mailException) {
+                            Log::error('Erreur lors de l\'envoi de l\'email de newsletter : '.$mailException->getMessage());
+                        }
                     }
 
                     return response()->json([
                         'success' => true,
-                        'message' => 'Votre inscription à la newsletter a été réactivée avec succès !'
+                        'message' => 'Votre inscription à la newsletter a été réactivée avec succès !',
                     ]);
                 } else {
                     // Déjà inscrit
@@ -992,16 +1024,18 @@ class HomeController extends Controller
                 'source' => 'website',
             ]);
 
-            // Envoyer un email de bienvenue
-            try {
-                Mail::to($email)->send(new NewsletterSubscriptionEmail($subscription));
-            } catch (\Exception $mailException) {
-                Log::error('Erreur lors de l\'envoi de l\'email de newsletter : ' . $mailException->getMessage());
+            if (config('newsletter.send_welcome_email', false)
+                && app(EmailAddressValidator::class)->isSafeForOutbound($email)) {
+                try {
+                    Mail::to($email)->send(new NewsletterSubscriptionEmail($subscription));
+                } catch (\Exception $mailException) {
+                    Log::error('Erreur lors de l\'envoi de l\'email de newsletter : '.$mailException->getMessage());
+                }
             }
 
             return response()->json([
                 'success' => true,
-                'message' => 'Votre inscription à la newsletter a été enregistrée avec succès ! Vous recevrez désormais nos dernières actualités par email.'
+                'message' => 'Votre inscription à la newsletter a été enregistrée avec succès !',
             ]);
         } catch (\Exception $e) {
             return response()->json([

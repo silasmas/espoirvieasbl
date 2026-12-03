@@ -19,8 +19,12 @@ Route::post('/faire-un-don-spontane', [HomeController::class, 'processSpontaneou
 Route::get('/devenir-donateur', [HomeController::class, 'registerDonorForm'])->name('donor.register.form');
 Route::post('/devenir-donateur', [HomeController::class, 'registerDonor'])->name('donor.register');
 Route::get('/nous-contacter', [HomeController::class, 'contact'])->name('contact');
-Route::post('/nous-contacter', [HomeController::class, 'storeContactMessage'])->name('contact.store');
-Route::post('/newsletter/subscribe', [HomeController::class, 'subscribeNewsletter'])->name('newsletter.subscribe');
+Route::post('/nous-contacter', [HomeController::class, 'storeContactMessage'])
+    ->middleware('throttle:contact-form')
+    ->name('contact.store');
+Route::post('/newsletter/subscribe', [HomeController::class, 'subscribeNewsletter'])
+    ->middleware('throttle:newsletter-subscribe')
+    ->name('newsletter.subscribe');
 Route::get('/newsletter/unsubscribe/{token}', [HomeController::class, 'unsubscribeNewsletter'])->name('newsletter.unsubscribe');
 
 // Route de recherche globale (API)
