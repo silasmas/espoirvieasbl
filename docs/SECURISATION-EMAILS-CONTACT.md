@@ -66,9 +66,18 @@ Actions recommandées (sans modification automatique) :
 ## 5. Déploiement
 
 1. **Sauvegarder** fichiers + base sur Hostinger (hPanel) avant déploiement.
-2. Déployer le code, exécuter `php artisan config:cache` si cache activé.
-3. Mettre à jour `.env` production (sans committer les secrets).
-4. Tester : une soumission légitime → **1 seul** e-mail vers `CONTACT_NOTIFY_EMAIL`, **0** accusé visiteur.
+2. **GitHub → Hostinger** : dépôt `silasmas/espoirvieasbl`, branche `main`, domaine `espoirvie.org` (auto-deploy activé le 03/12/2025).
+3. Conserver le fichier **`.htaccess` à la racine** du dépôt (redirection vers `public/`) — obligatoire après chaque `git pull`.
+4. Mettre à jour `.env` production (hPanel → Fichiers, sans committer) :
+
+```env
+CONTACT_SEND_AUTO_REPLY=false
+CONTACT_NOTIFY_EMAIL=info@espoirvieasbl.org
+NEWSLETTER_SEND_WELCOME=false
+```
+
+5. Après déploiement : `php artisan config:clear` (cron/SSH hPanel si disponible).
+6. Tester : une soumission légitime → **1 seul** e-mail vers `CONTACT_NOTIFY_EMAIL`, **0** accusé visiteur.
 
 ## 6. Analyse des soumissions suspectes (SQL)
 
