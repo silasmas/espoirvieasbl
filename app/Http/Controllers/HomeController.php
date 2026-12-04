@@ -884,11 +884,11 @@ class HomeController extends Controller
 
         $emailRules = ['required', 'string', 'max:255', new StrictEmailAddress()];
         $rules = [
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', 'min:2', 'max:255', 'not_regex:/https?:\/\//i'],
             'email' => $emailRules,
-            'subject' => 'required|string|max:255',
-            'message' => 'required|string|max:5000',
-            'form_started_at' => 'nullable|integer',
+            'subject' => ['required', 'string', 'min:3', 'max:255', 'not_regex:/https?:\/\//i'],
+            'message' => 'required|string|min:10|max:5000',
+            'form_started_at' => 'required|integer',
         ];
 
         if (config('contact.turnstile_secret_key')) {

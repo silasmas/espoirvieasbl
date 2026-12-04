@@ -16,7 +16,7 @@ Application : **espoirvieasbl** (Laravel 12) — site public **espoirvie.org**
 ## 2. Modifications apportées (dépôt Git)
 
 1. **Accusé de réception visiteur désactivé par défaut** : `CONTACT_SEND_AUTO_REPLY=false`.
-2. **Notification interne unique** vers `CONTACT_NOTIFY_EMAIL` (`ContactMessageAdminNotification`).
+2. **Aucun e-mail sortant par défaut** (`CONTACT_SEND_ADMIN_NOTIFICATION=false`, `CONTACT_SEND_AUTO_REPLY=false`) — messages consultés dans **Filament → Messages de contact**.
 3. **Validation stricte** : `StrictEmailAddress` + service `EmailAddressValidator` (format, domaines jetables, MX optionnel).
 4. **Anti-robots** : honeypot, délai minimum de soumission, limite de liens, **Cloudflare Turnstile** optionnel (`TURNSTILE_*`).
 5. **Rate limiting** : 3/min et 10/h par IP (contact), 5/h (newsletter).

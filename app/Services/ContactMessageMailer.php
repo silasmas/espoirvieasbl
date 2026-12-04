@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Envoie les e-mails liés à un message de contact (interne uniquement par défaut).
+ * Envoie les e-mails liés à un message de contact (désactivés par défaut).
  */
 class ContactMessageMailer
 {
@@ -18,22 +18,31 @@ class ContactMessageMailer
     ) {}
 
     /**
-     * Notifie l'équipe et, si activé, envoie l'accusé de réception au visiteur.
+     * Envoie les notifications uniquement si explicitement activées dans la configuration.
      */
     public function send(ContactMessage $contactMessage): void
     {
-        $notifyTo = config('contact.notify_address');
-        if (is_string($notifyTo) && filter_var($notifyTo, FILTER_VALIDATE_EMAIL)) {
-            try {
-                Mail::to($notifyTo)->send(new ContactMessageAdminNotification($contactMessage));
-            } catch (\Throwable $e) {
-                Log::error('Erreur notification admin contact : '.$e->getMessage(), [
-                    'contact_message_id' => $contactMessage->id,
-                ]);
+        $sendAdmin = (bool) config('contact.send_admin_notification', false);
+        $sendAutoReply = (bool) config('contact.send_auto_reply', false);
+
+        if (! $sendAdmin && ! $sendAutoReply) {
+            return;
+        }
+
+        if ($sendAdmin) {
+            $notifyTo = config('contact.notify_address');
+            if (is_string($notifyTo) && filter_var($notifyTo, FILTER_VALIDATE_EMAIL)) {
+                try {
+                    Mail::to($notifyTo)->send(new ContactMessageAdminNotification($contactMessage));
+                } catch (\Throwable $e) {
+                    Log::error('Erreur notification admin contact : '.$e->getMessage(), [
+                        'contact_message_id' => $contactMessage->id,
+                    ]);
+                }
             }
         }
 
-        if (! config('contact.send_auto_reply', false)) {
+        if (! $sendAutoReply) {
             return;
         }
 

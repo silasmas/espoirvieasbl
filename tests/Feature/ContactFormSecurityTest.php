@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Mail\ContactMessageAdminNotification;
-use App\Mail\ContactMessageReceivedEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -13,9 +11,9 @@ class ContactFormSecurityTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Une soumission valide n'envoie qu'une notification interne (pas d'accusé visiteur).
+     * Une soumission valide est enregistrée sans aucun e-mail sortant par défaut.
      */
-    public function test_contact_form_sends_only_admin_notification_by_default(): void
+    public function test_contact_form_sends_no_email_by_default(): void
     {
         Mail::fake();
 
@@ -23,7 +21,7 @@ class ContactFormSecurityTest extends TestCase
             'name' => 'Silas Test',
             'email' => 'visitor@example.com',
             'subject' => 'Test formulaire',
-            'message' => 'Message de test sécurisé.',
+            'message' => 'Message de test sécurisé pour le formulaire de contact.',
             'form_started_at' => time() - 30,
             'website_url' => '',
         ];
@@ -32,9 +30,7 @@ class ContactFormSecurityTest extends TestCase
 
         $response->assertOk()->assertJson(['success' => true]);
         $this->assertDatabaseCount('contact_messages', 1);
-
-        Mail::assertSent(ContactMessageAdminNotification::class, 1);
-        Mail::assertNotSent(ContactMessageReceivedEmail::class);
+        Mail::assertNothingSent();
     }
 
     /**

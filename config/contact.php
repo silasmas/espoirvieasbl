@@ -7,9 +7,11 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Notification interne
+    | Notification interne par e-mail (désactivée par défaut : consulter Filament)
     |--------------------------------------------------------------------------
     */
+    'send_admin_notification' => env('CONTACT_SEND_ADMIN_NOTIFICATION', false),
+
     'notify_address' => env('CONTACT_NOTIFY_EMAIL', env('MAIL_FROM_ADDRESS', 'info@espoirvieasbl.org')),
 
     /*
@@ -25,8 +27,8 @@ return [
     | Limitation des soumissions (par adresse IP)
     |--------------------------------------------------------------------------
     */
-    'rate_limit_per_minute' => (int) env('CONTACT_RATE_LIMIT_PER_MINUTE', 3),
-    'rate_limit_per_hour' => (int) env('CONTACT_RATE_LIMIT_PER_HOUR', 10),
+    'rate_limit_per_minute' => (int) env('CONTACT_RATE_LIMIT_PER_MINUTE', 2),
+    'rate_limit_per_hour' => (int) env('CONTACT_RATE_LIMIT_PER_HOUR', 5),
 
     /*
     |--------------------------------------------------------------------------
@@ -34,7 +36,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'honeypot_field' => 'website_url',
-    'min_submit_seconds' => (int) env('CONTACT_MIN_SUBMIT_SECONDS', 3),
+    'min_submit_seconds' => (int) env('CONTACT_MIN_SUBMIT_SECONDS', 5),
     'max_form_age_seconds' => (int) env('CONTACT_MAX_FORM_AGE_SECONDS', 7200),
 
     /*
