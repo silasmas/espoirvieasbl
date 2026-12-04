@@ -156,42 +156,9 @@
                     @endif
 
                     <h3 class="ul-event-inner-title">Nous contacter</h3>
-                    <p>Votre adresse email ne sera pas publiée. Les champs obligatoires sont marqués *</p>
-
-                    <!-- Zone de notification -->
-                    <div id="event-contact-notification" class="async-notification" style="display: none; margin-bottom: 20px;"></div>
-
-                    <form action="{{ route('contact.store') }}" method="POST" class="ul-contact-form ul-form" id="event-contact-form">
-                        @csrf
-                        <input type="hidden" name="subject" value="Question concernant : {{ $activity->title }}">
-                        <div class="row row-cols-2 row-cols-xxs-1 ul-bs-row">
-                            <div class="col">
-                                <div class="form-group">
-                                    <input type="text" name="name" id="event-contact-name" placeholder="Votre nom *" required>
-                                    <span class="error-message" id="error-event-name"></span>
-                                </div>
-                            </div>
-                            <div class="col">
-                                <div class="form-group">
-                                    <input type="email" name="email" id="event-contact-email" placeholder="Adresse email *" required>
-                                    <span class="error-message" id="error-event-email"></span>
-                                </div>
-                            </div>
-                            <div class="col-12">
-                                <div class="form-group">
-                                    <textarea name="message" id="event-contact-msg" placeholder="Tapez votre message *" required></textarea>
-                                    <span class="error-message" id="error-event-message"></span>
-                                </div>
-                            </div>
-                            @include('parties.contact-form-guards')
-                            <div class="col-12">
-                                <button type="submit" id="event-contact-submit-btn" class="ul-btn">
-                                    <i class="flaticon-fast-forward-double-right-arrows-symbol"></i>
-                                    <span id="event-btn-text">Envoyer le message</span>
-                                </button>
-                            </div>
-                        </div>
-                    </form>
+                    @include('parties.whatsapp-contact-button', [
+                        'prefilledMessage' => "Bonjour, j'ai une question concernant l'activité : ".$activity->title,
+                    ])
                 </div>
             </div>
         </div>

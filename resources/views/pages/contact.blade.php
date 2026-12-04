@@ -18,7 +18,17 @@
     <div class="ul-section-spacing ul-container">
         <div class="row row-cols-md-3 row-cols-2 row-cols-xxs-1 ul-bs-row">
             <!-- single info -->
-            @if(site_phone() !== '')
+            @if(site_whatsapp_number() !== '')
+            <div class="col">
+                <div class="ul-contact-info">
+                    <div class="icon"><i class="flaticon-phone-call"></i></div>
+                    <div class="txt">
+                        <span class="title">WhatsApp</span>
+                        <a href="{{ site_whatsapp_url() }}" target="_blank" rel="noopener noreferrer">{{ site_whatsapp_display() }}</a>
+                    </div>
+                </div>
+            </div>
+            @elseif(site_phone() !== '')
             <div class="col">
                 <div class="ul-contact-info">
                     <div class="icon"><i class="flaticon-phone-call"></i></div>
@@ -67,45 +77,7 @@
     @include('parties.page-intro', ['key' => 'contact.intro'])
 
     <div class="ul-inner-contact-container">
-        <!-- Zone de notification -->
-        <div id="contact-notification" class="contact-notification" style="display: none;"></div>
-
-        <form id="contact-form" action="{{ route('contact.store') }}" method="POST" class="ul-contact-form ul-form">
-            @csrf
-            <div class="row row-cols-2 row-cols-xxs-1 ul-bs-row">
-                <div class="col">
-                    <div class="form-group">
-                        <input type="text" name="name" id="ul-contact-name" placeholder="Votre nom" required>
-                        <span class="error-message" id="error-name"></span>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="form-group">
-                        <input type="email" name="email" id="ul-contact-email" placeholder="Adresse email" required>
-                        <span class="error-message" id="error-email"></span>
-                    </div>
-                </div>
-                <div class="col-12">
-                    <div class="form-group">
-                        <input type="text" name="subject" id="ul-contact-subject" placeholder="Sujet" required>
-                        <span class="error-message" id="error-subject"></span>
-                    </div>
-                </div>
-                <div class="col-12">
-                    <div class="form-group">
-                        <textarea name="message" id="ul-contact-msg" placeholder="Tapez votre message" rows="6" required></textarea>
-                        <span class="error-message" id="error-message"></span>
-                    </div>
-                </div>
-                @include('parties.contact-form-guards')
-                <div class="col-12 text-center">
-                    <button type="submit" id="contact-submit-btn" class="ul-btn">
-                        <i class="flaticon-fast-forward-double-right-arrows-symbol"></i>
-                        <span id="btn-text">Envoyer le message</span>
-                    </button>
-                </div>
-            </div>
-        </form>
+        @include('parties.whatsapp-contact-button')
     </div>
 </section>
 <!-- CONTACT SECTION END -->

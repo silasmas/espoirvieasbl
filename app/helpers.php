@@ -167,6 +167,50 @@ if (!function_exists('site_link')) {
     }
 }
 
+if (!function_exists('site_whatsapp_number')) {
+    /**
+     * Numéro WhatsApp au format international sans espaces (ex. 243998364544).
+     */
+    function site_whatsapp_number(): string
+    {
+        $raw = (string) config('contact.whatsapp_number', '');
+
+        return preg_replace('/\D+/', '', $raw) ?? '';
+    }
+}
+
+if (!function_exists('site_whatsapp_display')) {
+    /**
+     * Libellé affiché du numéro WhatsApp (avec espaces pour la lecture).
+     */
+    function site_whatsapp_display(): string
+    {
+        return (string) config('contact.whatsapp_display', '');
+    }
+}
+
+if (!function_exists('site_whatsapp_url')) {
+    /**
+     * Lien wa.me vers le numéro de contact WhatsApp.
+     *
+     * @param  string|null  $message  Texte prérempli optionnel
+     */
+    function site_whatsapp_url(?string $message = null): string
+    {
+        $digits = site_whatsapp_number();
+        if ($digits === '') {
+            return '#';
+        }
+
+        $url = 'https://wa.me/'.$digits;
+        if ($message !== null && $message !== '') {
+            $url .= '?text='.rawurlencode($message);
+        }
+
+        return $url;
+    }
+}
+
 if (!function_exists('site_phone')) {
     /**
      * Numéro de téléphone public. Chaîne vide si l'administrateur ne l'a pas renseigné.

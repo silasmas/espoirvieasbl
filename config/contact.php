@@ -10,6 +10,15 @@ return [
     | Notification interne par e-mail (désactivée par défaut : consulter Filament)
     |--------------------------------------------------------------------------
     */
+    /*
+    |--------------------------------------------------------------------------
+    | Contact WhatsApp (remplace le formulaire sur le site public)
+    |--------------------------------------------------------------------------
+    */
+    'whatsapp_number' => env('CONTACT_WHATSAPP_NUMBER', '243998364544'),
+
+    'whatsapp_display' => env('CONTACT_WHATSAPP_DISPLAY', '+243 998 364 544'),
+
     'send_admin_notification' => env('CONTACT_SEND_ADMIN_NOTIFICATION', false),
 
     'notify_address' => env('CONTACT_NOTIFY_EMAIL', env('MAIL_FROM_ADDRESS', 'info@espoirvieasbl.org')),
